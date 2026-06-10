@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Risiko NAFPD</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; padding: 24px 16px; color: #1e293b; }
+
+  .container { max-width: 680px; margin: 0 auto; }
+
+  .header { background: linear-gradient(135deg, #1e40af, #3b82f6); color: white; border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .header h1 { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+  .header p { font-size: 0.85rem; opacity: 0.85; }
+
+  .card { background: white; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .card h2 { font-size: 0.95rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
+
+  .variable { border: 2px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 12px; transition: border-color 0.2s; }
+  .variable.selected-yes { border-color: #3b82f6; background: #eff6ff; }
+  .variable.selected-no { border-color: #e2e8f0; background: #f8fafc; }
+
+  .var-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .var-title { font-weight: 600; font-size: 0.95rem; color: #1e293b; }
+  .badge { font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .badge-pos { background: #fef3c7; color: #92400e; }
+  .badge-neg { background: #dcfce7; color: #166534; }
+
+  .var-desc { font-size: 0.82rem; color: #64748b; margin-bottom: 12px; line-height: 1.5; }
+
+  .toggle-group { display: flex; gap: 8px; }
+  .toggle-btn { flex: 1; padding: 9px; border: 2px solid #e2e8f0; border-radius: 8px; background: white; cursor: pointer; font-size: 0.9rem; font-weight: 600; color: #64748b; transition: all 0.15s; }
+  .toggle-btn.active-yes { border-color: #3b82f6; background: #3b82f6; color: white; }
+  .toggle-btn.active-no  { border-color: #94a3b8; background: #f1f5f9; color: #475569; }
+
+  .formula-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 16px; font-size: 0.8rem; color: #64748b; }
+  .formula-box strong { color: #1e293b; }
+
+  /* Result */
+  .result-card { border-radius: 16px; padding: 24px; text-align: center; transition: all 0.4s; }
+  .result-card.low    { background: linear-gradient(135deg, #d1fae5, #a7f3d0); border: 2px solid #6ee7b7; }
+  .result-card.medium { background: linear-gradient(135deg, #fef9c3, #fde68a); border: 2px solid #fbbf24; }
+  .result-card.high   { background: linear-gradient(135deg, #fee2e2, #fca5a5); border: 2px solid #f87171; }
+  .result-card.default { background: #f1f5f9; border: 2px solid #e2e8f0; }
+
+  .score-circle { width: 90px; height: 90px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 14px; border: 4px solid rgba(0,0,0,0.15); }
+  .score-circle.low    { background: #059669; }
+  .score-circle.medium { background: #d97706; }
+  .score-circle.high   { background: #dc2626; }
+  .score-circle.default { background: #94a3b8; }
+  .score-num { color: white; font-size: 2rem; font-weight: 800; line-height: 1; }
+  .score-label { color: rgba(255,255,255,0.85); font-size: 0.68rem; font-weight: 600; }
+
+  .result-risk { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .result-prob { font-size: 1rem; margin-bottom: 12px; color: #374151; }
+  .result-rec { font-size: 0.85rem; color: #4b5563; line-height: 1.6; padding: 10px 14px; background: rgba(255,255,255,0.6); border-radius: 8px; text-align: left; }
+
+  .nrs-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; border-top: 1px solid #e2e8f0; padding-top: 10px; margin-top: 12px; color: #64748b; }
+  .nrs-row strong { color: #1e293b; }
+
+  .calc-btn { width: 100%; padding: 14px; background: #1e40af; color: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 4px; transition: background 0.2s; }
+  .calc-btn:hover { background: #1d4ed8; }
+
+  .disclaimer { font-size: 0.75rem; color: #94a3b8; text-align: center; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>🩺 Kalkulator Risiko NAFPD</h1>
+    <p>NAFPD Risk Score (NRS) — Berdasarkan Model Regresi Logistik Multivariat</p>
+    <p style="margin-top:6px;font-size:0.78rem;opacity:0.7;">Kohort DMT2 Bogor · FKUI/RSCM · Badan Litbangkes Kemenkes</p>
+  </div>
+
+  <!-- Variables -->
+  <div class="card">
+    <h2>Input Variabel Klinis</h2>
+
+    <!-- Obesitas Sentral -->
+    <div class="variable" id="var-OS">
+      <div class="var-header">
+        <div class="var-title">1. Obesitas Sentral</div>
+        <span class="badge badge-pos">Skor +2</span>
+      </div>
+      <div class="var-desc">
+        Ukur lingkar pinggang (LP) dengan pita ukur pada titik tengah antara krista iliaka dan arkus kosta inferior.<br>
+        <strong>Positif jika:</strong> LP laki-laki ≥90 cm <em>atau</em> LP perempuan ≥80 cm (standar Asia-Pasifik/IDF)
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="OS-ya" onclick="setVar('OS','ya')">✓ Ya</button>
+        <button class="toggle-btn" id="OS-tidak" onclick="setVar('OS','tidak')">✗ Tidak</button>
+      </div>
+    </div>
+
+    <!-- NAFLD -->
+    <div class="variable" id="var-NAFLD">
+      <div class="var-header">
+        <div class="var-title">2. NAFLD (Fatty Liver)</div>
+        <span class="badge badge-pos">Skor +1</span>
+      </div>
+      <div class="var-desc">
+        Berdasarkan pemeriksaan USG abdomen oleh dokter terlatih.<br>
+        <strong>Positif jika:</strong> ditemukan steatosis hati (echogenisitas hati meningkat dibandingkan korteks ginjal)
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="NAFLD-ya" onclick="setVar('NAFLD','ya')">✓ Ya</button>
+        <button class="toggle-btn" id="NAFLD-tidak" onclick="setVar('NAFLD','tidak')">✗ Tidak</button>
+      </div>
+    </div>
+
+    <!-- TyG Index -->
+    <div class="variable" id="var-TyG">
+      <div class="var-header">
+        <div class="var-title">3. TyG Index ≥ 8,88</div>
+        <span class="badge badge-pos">Skor +1</span>
+      </div>
+      <div class="var-desc">
+        Hitung dari hasil laboratorium: <strong>TyG = ln[TG (mg/dL) × GDP (mg/dL) / 2]</strong><br>
+        TG = Trigliserida puasa; GDP = Glukosa Darah Puasa.<br>
+        <strong>Positif jika:</strong> TyG index ≥ 8,88 (indikator resistensi insulin)
+      </div>
+
+      <!-- TyG calculator mini -->
+      <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px;margin-bottom:10px;">
+        <div style="font-size:0.8rem;font-weight:600;color:#0369a1;margin-bottom:8px;">🧮 Hitung TyG Index</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <div style="flex:1">
+            <label style="font-size:0.75rem;color:#0369a1;display:block;margin-bottom:3px;">TG (mg/dL)</label>
+            <input type="number" id="tg-val" placeholder="mis. 150" oninput="calcTyG()"
+              style="width:100%;padding:7px 10px;border:1px solid #bae6fd;border-radius:6px;font-size:0.9rem;outline:none;">
+          </div>
+          <div style="flex:1">
+            <label style="font-size:0.75rem;color:#0369a1;display:block;margin-bottom:3px;">GDP (mg/dL)</label>
+            <input type="number" id="gdp-val" placeholder="mis. 120" oninput="calcTyG()"
+              style="width:100%;padding:7px 10px;border:1px solid #bae6fd;border-radius:6px;font-size:0.9rem;outline:none;">
+          </div>
+        </div>
+        <div id="tyg-result" style="font-size:0.82rem;color:#0369a1;font-weight:600;min-height:18px;"></div>
+      </div>
+
+      <div class="toggle-group">
+        <button class="toggle-btn" id="TyG-ya" onclick="setVar('TyG','ya')">✓ Ya (≥8,88)</button>
+        <button class="toggle-btn" id="TyG-tidak" onclick="setVar('TyG','tidak')">✗ Tidak (&lt;8,88)</button>
+      </div>
+    </div>
+
+    <!-- Durasi DMT2 -->
+    <div class="variable" id="var-DM">
+      <div class="var-header">
+        <div class="var-title">4. Durasi DMT2 ≥ 10 Tahun</div>
+        <span class="badge badge-neg">Skor −1 (protektif)</span>
+      </div>
+      <div class="var-desc">
+        Berdasarkan anamnesis: sejak kapan pertama kali didiagnosis DMT2 oleh dokter.<br>
+        <strong>Positif jika:</strong> durasi DMT2 ≥ 10 tahun (faktor protektif — mengurangi skor)
+      </div>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="DM-ya" onclick="setVar('DM','ya')">✓ Ya (≥10 th)</button>
+        <button class="toggle-btn" id="DM-tidak" onclick="setVar('DM','tidak')">✗ Tidak (&lt;10 th)</button>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">Hitung Risiko NAFPD</button>
+  </div>
+
+  <!-- Result -->
+  <div id="result-card" class="result-card default">
+    <div class="score-circle default" id="score-circle">
+      <span class="score-num" id="score-num">—</span>
+      <span class="score-label">NRS</span>
+    </div>
+    <div class="result-risk" id="result-risk">Belum Dihitung</div>
+    <div class="result-prob" id="result-prob">Isi semua variabel lalu klik "Hitung Risiko NAFPD"</div>
+    <div class="result-rec" id="result-rec" style="display:none;"></div>
+
+    <div class="nrs-row" id="nrs-detail" style="display:none;">
+      <span>Komponen skor:</span>
+      <strong id="nrs-comp"></strong>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h2>Referensi Skor NRS</h2>
+    <div class="formula-box">
+      <strong>Formula regresi logistik:</strong><br>
+      P(NAFPD) = 1 / {1 + e<sup>−(−1,288 + 1,274·OS + 0,958·NAFLD − 0,664·DurDM + 0,659·TyG)</sup>}
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="padding:8px;text-align:center;border:1px solid #e2e8f0;">Skor NRS</th>
+          <th style="padding:8px;text-align:center;border:1px solid #e2e8f0;">Est. Probabilitas</th>
+          <th style="padding:8px;text-align:center;border:1px solid #e2e8f0;">Kategori</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">−1</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~12%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#059669;font-weight:600;">RENDAH</td></tr>
+        <tr><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">0</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~22–27%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#059669;font-weight:600;">RENDAH</td></tr>
+        <tr><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">1</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~34–42%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#059669;font-weight:600;">RENDAH</td></tr>
+        <tr style="background:#fefce8;"><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">2</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~49–58%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#d97706;font-weight:600;">SEDANG</td></tr>
+        <tr style="background:#fef2f2;"><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">3</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~66–72%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#dc2626;font-weight:600;">TINGGI</td></tr>
+        <tr style="background:#fef2f2;"><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">4</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;">~83%</td><td style="padding:7px;text-align:center;border:1px solid #e2e8f0;color:#dc2626;font-weight:600;">TINGGI</td></tr>
+      </tbody>
+    </table>
+    <div style="font-size:0.75rem;color:#94a3b8;margin-top:10px;">Titik potong skrining: NRS ≥2 → Sensitivitas 80,60% · Spesifisitas 61,90% · AUC 0,739</div>
+  </div>
+
+  <div class="disclaimer">
+    ⚠️ Alat ini hanya untuk keperluan skrining klinis berdasarkan penelitian Kohort DMT2 Bogor.<br>
+    Bukan pengganti penilaian klinis oleh dokter. Konfirmasi diagnosis NAFPD memerlukan USG abdomen.
+  </div>
+
+</div>
+
+<script>
+const state = { OS: null, NAFLD: null, TyG: null, DM: null };
+
+function setVar(v, val) {
+  state[v] = val;
+  // update buttons
+  const ya = document.getElementById(v+'-ya');
+  const tidak = document.getElementById(v+'-tidak');
+  ya.className = 'toggle-btn' + (val==='ya' ? ' active-yes' : '');
+  tidak.className = 'toggle-btn' + (val==='tidak' ? ' active-no' : '');
+  // border variable card
+  const card = document.getElementById('var-'+v);
+  card.className = 'variable ' + (val==='ya' ? 'selected-yes' : 'selected-no');
+}
+
+function calcTyG() {
+  const tg = parseFloat(document.getElementById('tg-val').value);
+  const gdp = parseFloat(document.getElementById('gdp-val').value);
+  const el = document.getElementById('tyg-result');
+  if (isNaN(tg) || isNaN(gdp) || tg <= 0 || gdp <= 0) { el.textContent = ''; return; }
+  const tyg = Math.log(tg * gdp / 2);
+  const rounded = tyg.toFixed(3);
+  const pos = tyg >= 8.88;
+  el.innerHTML = `TyG Index = <span style="color:${pos?'#dc2626':'#059669'};font-size:1rem;">${rounded}</span> → ${pos ? '≥8,88 (Resistensi Insulin)' : '<8,88 (Normal)'}`;
+  // auto-set toggle
+  setVar('TyG', pos ? 'ya' : 'tidak');
+}
+
+function calculate() {
+  if (Object.values(state).some(v => v === null)) {
+    alert('Mohon isi semua 4 variabel terlebih dahulu.');
+    return;
+  }
+  const OS   = state.OS    === 'ya' ? 1 : 0;
+  const NAFLD= state.NAFLD === 'ya' ? 1 : 0;
+  const DM   = state.DM    === 'ya' ? 1 : 0;
+  const TyG  = state.TyG   === 'ya' ? 1 : 0;
+
+  // NRS integer score
+  const nrs = (OS * 2) + (NAFLD * 1) + (TyG * 1) + (DM * -1);
+
+  // Logistic regression probability
+  const logit = -1.288 + 1.274*OS + 0.958*NAFLD - 0.664*DM + 0.659*TyG;
+  const prob = 1 / (1 + Math.exp(-logit));
+  const probPct = (prob * 100).toFixed(1);
+
+  // Category
+  let cat, colorClass, rec;
+  if (nrs <= 1) {
+    cat = 'RENDAH'; colorClass = 'low';
+    rec = 'Evaluasi ulang secara berkala (1–2 tahun). Optimalkan kontrol metabolik (berat badan, glukosa, lipid). USG pankreas tidak diprioritaskan saat ini.';
+  } else if (nrs === 2) {
+    cat = 'SEDANG'; colorClass = 'medium';
+    rec = 'Pertimbangkan USG abdomen untuk menilai echogenisitas pankreas guna konfirmasi NAFPD. Intensifikasi modifikasi gaya hidup dan kontrol faktor risiko metabolik.';
+  } else {
+    cat = 'TINGGI'; colorClass = 'high';
+    rec = 'Anjurkan USG abdomen segera untuk konfirmasi NAFPD. Rujuk ke spesialis gastroenterohepatologi. Pertimbangkan skrining kanker pankreas pada evaluasi lanjutan.';
+  }
+
+  // Component string
+  const comp = [];
+  if (OS) comp.push('OS(+2)');
+  if (NAFLD) comp.push('NAFLD(+1)');
+  if (TyG) comp.push('TyG(+1)');
+  if (DM) comp.push('DurDM(−1)');
+  if (!comp.length) comp.push('Semua negatif');
+
+  // Update UI
+  const rc = document.getElementById('result-card');
+  rc.className = 'result-card ' + colorClass;
+
+  const sc = document.getElementById('score-circle');
+  sc.className = 'score-circle ' + colorClass;
+
+  document.getElementById('score-num').textContent = nrs >= 0 ? '+'+nrs : nrs;
+  document.getElementById('result-risk').textContent = 'Risiko ' + cat;
+  document.getElementById('result-prob').textContent = `Estimasi probabilitas NAFPD: ${probPct}%`;
+  document.getElementById('result-rec').textContent = rec;
+  document.getElementById('result-rec').style.display = 'block';
+  document.getElementById('nrs-detail').style.display = 'flex';
+  document.getElementById('nrs-comp').textContent = comp.join(' + ') + ' = ' + (nrs >= 0 ? '+'+nrs : nrs);
+}
+</script>
+</body>
+</html>
